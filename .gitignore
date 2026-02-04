@@ -1,0 +1,9 @@
+dist/
+node_modules/
+out/
+*.log
+.env
+.env.*
+coverage/
+.DS_Store
+*.tsbuildinfo
