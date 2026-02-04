@@ -1,10 +1,10 @@
-# gecko-terminal-api
+# gecko-terminal-cli
 
-[![npm version](https://img.shields.io/npm/v/gecko-terminal-api.svg)](https://www.npmjs.com/package/gecko-terminal-api) [![GitHub](https://img.shields.io/badge/GitHub-fintechtonic%2Fgecko--terminal--cli-blue)](https://github.com/fintechtonic/gecko-terminal-cli)
+[![npm version](https://img.shields.io/npm/v/gecko-terminal-cli.svg)](https://www.npmjs.com/package/gecko-terminal-cli) [![GitHub](https://img.shields.io/badge/GitHub-fintechtonic%2Fgecko--terminal--cli-blue)](https://github.com/fintechtonic/gecko-terminal-cli)
 
 CLI and Node.js client for the [GeckoTerminal DEX API v2](https://www.geckoterminal.com/dex-api). Fetch networks, DEXes, pools, tokens, OHLCV, and trades with **data frame**–style output: ASCII table, JSON, or CSV. Use from the shell or import in TypeScript/JavaScript.
 
-- **npm:** [gecko-terminal-api](https://www.npmjs.com/package/gecko-terminal-api)
+- **npm:** [gecko-terminal-cli](https://www.npmjs.com/package/gecko-terminal-cli)
 - **GitHub:** [fintechtonic/gecko-terminal-cli](https://github.com/fintechtonic/gecko-terminal-cli)
 
 ## Features
@@ -18,13 +18,13 @@ CLI and Node.js client for the [GeckoTerminal DEX API v2](https://www.geckotermi
 ## Install
 
 ```bash
-npm install -g gecko-terminal-api
+npm install -g gecko-terminal-cli
 ```
 
 Or run without installing:
 
 ```bash
-npx gecko-terminal-api --help
+npx gecko-terminal-cli --help
 ```
 
 Binaries: `gecko` and `gecko-terminal`.
@@ -221,7 +221,7 @@ import {
   toCsv,
   toTable,
   toDataFrame,
-} from "gecko-terminal-api";
+} from "gecko-terminal-cli";
 
 const client = createClient();
 
