@@ -16,7 +16,7 @@ export async function getTokenPrice(
   addresses: string[],
   options: GetTokenPriceOptions = {}
 ): Promise<SimpleTokenPrice> {
-  const addressesStr = addresses.slice(0, 30).join(",");
+  const addressesStr = addresses.slice(0, 50).join(",");
   const {
     include_market_cap,
     mcap_fdv_fallback,

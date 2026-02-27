@@ -9,7 +9,7 @@ CLI and Node.js client for the [GeckoTerminal DEX API v2](https://www.geckotermi
 
 ## Features
 
-- **Full API coverage** — Networks, DEXes, pools (single, multi, top, by DEX, trending, new, search), tokens (single, multi, pools, info), simple token prices, OHLCV, trades
+- **Full API coverage** — Networks, DEXes, pools (single, multi, top, by DEX, trending, new, search, megafilter, by category), tokens (single, multi, pools, info, OHLCV, trades, holders, traders), categories, simple token prices, OHLCV, trades
 - **Usable data frames** — All responses normalized to flat rows; output as table, JSON, or CSV
 - **Configurable file output** — Save any command output to a file; set path with `-f` and base directory with `--output-dir` or `GECKO_OUTPUT_DIR`
 - **Batch & multi-network** — `pools-trending`, `pools-new`, and `dexes-multi` accept multiple networks; `price` supports `--from-file` with chunking and rate limiting
@@ -82,20 +82,29 @@ gecko price eth 0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2 -f weth-price.json
 | `dexes <network>` | List DEXes for a network |
 | `dexes-multi <networks...>` | DEXes for multiple networks (merged, with `network` column; rate-limited) |
 | `pool <network> <address>` | Get pool by address |
-| `pools-multi <network> <addr...>` | Get multiple pools (max 30 addresses) |
+| `pools-multi <network> <addr...>` | Get multiple pools (max 50 addresses) |
 | `pools-top <network>` | Top pools by network |
 | `pools-by-dex <network> <dex>` | Top pools by DEX |
 | `pools-trending [networks...]` | Trending pools; no args = all networks; with args = those networks merged |
 | `pools-new [networks...]` | New pools; same multi-network behavior as trending |
 | `pools-search <query>` | Search pools |
+| `pools-megafilter` | Filter pools across networks (networks, dexes, sort, min/max filters) |
+| `categories` | List GeckoTerminal categories |
+| `pools-by-category <categoryId>` | Pools for a category |
+| `pools-trending-search` | Trending search pools (top 4–10) |
 | `token <network> <address>` | Get token by address |
-| `tokens-multi <network> <addr...>` | Get multiple tokens (max 30) |
+| `tokens-multi <network> <addr...>` | Get multiple tokens (max 50) |
 | `token-pools <network> <tokenAddress>` | Top pools for a token |
 | `token-info <network> <address>` | Token metadata (name, symbol, socials) |
+| `token-ohlcv <network> <tokenAddress> <timeframe>` | Token OHLCV; timeframe: `day`, `hour`, `minute`, `second` |
+| `token-trades <network> <tokenAddress>` | Past 24h trades for token (across pools) |
+| `token-holders <network> <tokenAddress>` | Top token holders (optional PnL details) |
+| `token-traders <network> <tokenAddress>` | Top token traders with PnL metrics |
+| `token-holders-chart <network> <tokenAddress>` | Historical token holders chart |
 | `pool-info <network> <poolAddress>` | Pool tokens info (base/quote metadata) |
 | `tokens-recent [network]` | Recently updated token info |
 | `price <network> [addr...]` | Token price(s); `--from-file <path>` for batch (chunked, rate-limited) |
-| `ohlcv <network> <poolAddress> <timeframe>` | Pool OHLCV; timeframe: `day`, `hour`, `minute` |
+| `ohlcv <network> <poolAddress> <timeframe>` | Pool OHLCV; timeframe: `day`, `hour`, `minute`, `second` |
 | `trades <network> <poolAddress>` | Past 24h trades for pool |
 
 ## Usage examples with sample outputs
@@ -191,12 +200,12 @@ All batch and multi-network operations are built into the CLI (no external scrip
 
 **Batch token prices:**
 
-- **From command line** (up to 30 per call; more are auto-chunked):  
+- **From command line** (up to 50 per call; more are auto-chunked):  
   `gecko price eth <addr1> <addr2> ... -o csv -f out/prices.csv`
 - **From file** (any number of addresses; auto-chunked and rate-limited):  
   Put one token address per line in a file, then:  
   `gecko price eth --from-file tokens.txt -o csv -f out/prices.csv`  
-  Addresses are sent in chunks of 30 with a delay between chunks; output is one merged table/CSV/JSON.
+  Addresses are sent in chunks of 50 with a delay between chunks; output is one merged table/CSV/JSON.
 
 **Output location:** `-f, --output-file <path>` writes to the given file (creates parent dirs); `--output-dir <dir>` sets the base directory; `GECKO_OUTPUT_DIR` is the env default.
 
@@ -247,7 +256,7 @@ All API responses can be normalized to flat **rows** (array of plain objects). O
 - `toCsv(rows)` — CSV with quoted fields
 - `toDataFrame(rows)` — `{ columns, rows }` for programmatic use
 
-Normalizers: `normalizeNetworksList`, `normalizeDexesList`, `normalizePoolsList`, `normalizePoolDetail`, `normalizeMultiPoolDetails`, `normalizeTokenDetail`, `normalizeMultiTokenDetail`, `normalizeSimpleTokenPrice`, `normalizeOhlcv`, `normalizeTrades`, `normalizeTokenInfo`, `normalizePoolTokensInfo`, `normalizeTokenInfoRecentlyUpdated`.
+Normalizers: `normalizeNetworksList`, `normalizeDexesList`, `normalizePoolsList`, `normalizePoolDetail`, `normalizeMultiPoolDetails`, `normalizeTokenDetail`, `normalizeMultiTokenDetail`, `normalizeSimpleTokenPrice`, `normalizeOhlcv`, `normalizeTokenOhlcv`, `normalizeTrades`, `normalizeTokenTrades`, `normalizeTokenHolders`, `normalizeTokenTraders`, `normalizeTokenHoldersChart`, `normalizeTokenInfo`, `normalizePoolTokensInfo`, `normalizeTokenInfoRecentlyUpdated`, `normalizeCategories`.
 
 ## Environment
 
@@ -255,6 +264,8 @@ Normalizers: `normalizeNetworksList`, `normalizeDexesList`, `normalizePoolsList`
 |----------|-------------|
 | `GECKO_API_BASE_URL` | Override API base URL (default: `https://api.geckoterminal.com/api/v2`) |
 | `GECKO_OUTPUT_DIR` | Default directory for `-f` when `--output-dir` is not set |
+
+**Note:** For Starknet, API address fields use padded format (66 chars, `0x0...`). If you compare or store addresses, normalize to a consistent format.
 
 ## Rate limit
 

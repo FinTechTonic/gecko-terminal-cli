@@ -12,3 +12,5 @@ export interface Ohlcv {
     quote?: { address?: string; name?: string; symbol?: string; coingecko_coin_id?: string | null };
   };
 }
+
+export type OhlcvTimeframe = "day" | "hour" | "minute" | "second";

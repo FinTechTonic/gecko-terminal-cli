@@ -1,6 +1,6 @@
 {
   "name": "gecko-terminal-cli",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "CLI and Node client for GeckoTerminal DEX API — networks, pools, tokens, OHLCV, trades, data frames (table/JSON/CSV)",
   "type": "module",
   "main": "dist/index.js",

@@ -18,6 +18,9 @@ export interface PoolResource {
     transactions?: Record<string, { buys: number; sells: number; buyers: number; sellers: number }>;
     volume_usd?: Record<string, string>;
     reserve_in_usd?: string | null;
+    sentiment_vote_positive_percentage?: number;
+    sentiment_vote_negative_percentage?: number;
+    community_sus_report?: number;
   };
   relationships?: {
     base_token?: { data: { id: string; type: string } };
@@ -41,7 +44,12 @@ export interface PoolDetails {
     buy_volume_usd?: Record<string, string>;
     sell_volume_usd?: Record<string, string>;
     locked_liquidity_percentage?: string | null;
-    launchpad_details?: unknown;
+    launchpad_details?: {
+      graduation_percentage: number;
+      completed: boolean;
+      completed_at: string | null;
+      migrated_destination_pool_address: string | null;
+    } | null;
   };
   relationships?: PoolResource["relationships"];
 }

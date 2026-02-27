@@ -1,11 +1,12 @@
 import type { GeckoClient } from "../client.js";
-import type { Ohlcv } from "../types/ohlcv.js";
+import type { Ohlcv, OhlcvTimeframe } from "../types/ohlcv.js";
+import type { TokenOhlcv } from "../types/token-ohlcv.js";
+import type { GetTokenOhlcvOptions } from "../types/token-ohlcv.js";
 
-export type OhlcvTimeframe = "day" | "hour" | "minute";
 export type OhlcvCurrency = "usd" | "token";
 
 export interface GetPoolOhlcvOptions {
-  /** day: 1; hour: 1|4|12; minute: 1|5|15 */
+  /** day: 1; hour: 1|4|12; minute: 1|5|15; second: 1|15|30 */
   aggregate?: number;
   /** Return OHLCV before this timestamp (seconds since epoch) */
   before_timestamp?: number;
@@ -45,6 +46,36 @@ export async function getPoolOhlcv(
         include_empty_intervals: String(include_empty_intervals),
       }),
       ...(token && { token }),
+    }
+  );
+}
+
+export async function getTokenOhlcv(
+  client: GeckoClient,
+  network: string,
+  tokenAddress: string,
+  timeframe: OhlcvTimeframe,
+  options: GetTokenOhlcvOptions = {}
+): Promise<TokenOhlcv> {
+  const {
+    aggregate,
+    before_timestamp,
+    limit,
+    currency,
+    include_empty_intervals,
+  } = options;
+  return client.request<TokenOhlcv>(
+    `/networks/${network}/tokens/${tokenAddress}/ohlcv/${timeframe}`,
+    {
+      ...(aggregate != null && { aggregate: String(aggregate) }),
+      ...(before_timestamp != null && {
+        before_timestamp: String(before_timestamp),
+      }),
+      ...(limit != null && { limit: String(limit) }),
+      ...(currency && { currency }),
+      ...(include_empty_intervals != null && {
+        include_empty_intervals: String(include_empty_intervals),
+      }),
     }
   );
 }

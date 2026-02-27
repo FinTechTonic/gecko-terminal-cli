@@ -5,6 +5,11 @@ import type { TokenDetail, MultiTokenDetail, TokenInfo, PoolTokensInfo, TokenInf
 import type { SimpleTokenPrice } from "../types/simple.js";
 import type { Ohlcv } from "../types/ohlcv.js";
 import type { TradesResponse } from "../types/trades.js";
+import type { TokenOhlcv } from "../types/token-ohlcv.js";
+import type { TokenTradesResponse } from "../types/token-trades.js";
+import type { TokenHoldersResponse, TokenHoldersChartResponse } from "../types/token-holders.js";
+import type { TokenTradersResponse } from "../types/token-traders.js";
+import type { CategoriesListResponse } from "../types/categories.js";
 import type { Row } from "./types.js";
 
 function poolIncludedMap(included?: PoolIncludedItem[]): Map<string, PoolIncludedItem> {
@@ -51,6 +56,9 @@ export function normalizePoolsList(res: Pool): Row[] {
       base_symbol: getSymbol(included, baseId),
       quote_symbol: getSymbol(included, quoteId),
       dex_id: dexId,
+      sentiment_vote_positive_percentage: p.attributes?.sentiment_vote_positive_percentage,
+      sentiment_vote_negative_percentage: p.attributes?.sentiment_vote_negative_percentage,
+      community_sus_report: p.attributes?.community_sus_report,
     };
   });
 }
@@ -155,7 +163,36 @@ export function normalizeOhlcv(res: Ohlcv): Row[] {
   }));
 }
 
+export function normalizeTokenOhlcv(res: TokenOhlcv): Row[] {
+  const list = res.data?.attributes?.ohlcv_list ?? [];
+  const baseSymbol = res.meta?.base?.symbol;
+  const quoteSymbol = res.meta?.quote?.symbol;
+  return list.map(([timestamp, open, high, low, close, volume]) => ({
+    timestamp,
+    open,
+    high,
+    low,
+    close,
+    volume,
+    base_symbol: baseSymbol,
+    quote_symbol: quoteSymbol,
+  }));
+}
+
 export function normalizeTrades(res: TradesResponse): Row[] {
+  return (res.data ?? []).map((t) => ({
+    block_number: t.attributes?.block_number,
+    block_timestamp: t.attributes?.block_timestamp,
+    tx_hash: t.attributes?.tx_hash,
+    kind: t.attributes?.kind,
+    volume_in_usd: t.attributes?.volume_in_usd,
+    price_from_in_usd: t.attributes?.price_from_in_usd,
+    from_token_amount: t.attributes?.from_token_amount,
+    to_token_amount: t.attributes?.to_token_amount,
+  }));
+}
+
+export function normalizeTokenTrades(res: TokenTradesResponse): Row[] {
   return (res.data ?? []).map((t) => ({
     block_number: t.attributes?.block_number,
     block_timestamp: t.attributes?.block_timestamp,
@@ -182,6 +219,8 @@ export function normalizeTokenInfo(res: TokenInfo): Row {
     twitter_handle: a?.twitter_handle,
     discord_url: a?.discord_url,
     telegram_handle: a?.telegram_handle,
+    farcaster_url: a?.farcaster_url,
+    zora_url: a?.zora_url,
     gt_score: a?.gt_score,
   };
 }
@@ -209,5 +248,62 @@ export function normalizeTokenInfoRecentlyUpdated(res: TokenInfoRecentlyUpdated)
     name: item.attributes?.name,
     symbol: item.attributes?.symbol,
     metadata_updated_at: item.attributes?.metadata_updated_at,
+  }));
+}
+
+export function normalizeTokenHolders(res: TokenHoldersResponse): Row[] {
+  const holders = res.data?.attributes?.holders ?? [];
+  return holders.map((h) => {
+    const row: Row = {
+      rank: h.rank,
+      address: h.address,
+      label: h.label,
+      amount: h.amount,
+      percentage: h.percentage,
+      value: h.value,
+    };
+    if (h.average_buy_price_usd != null) row.average_buy_price_usd = h.average_buy_price_usd;
+    if (h.total_buy_count != null) row.total_buy_count = h.total_buy_count;
+    if (h.total_sell_count != null) row.total_sell_count = h.total_sell_count;
+    if (h.unrealized_pnl_usd != null) row.unrealized_pnl_usd = h.unrealized_pnl_usd;
+    if (h.unrealized_pnl_percentage != null) row.unrealized_pnl_percentage = h.unrealized_pnl_percentage;
+    if (h.realized_pnl_usd != null) row.realized_pnl_usd = h.realized_pnl_usd;
+    if (h.realized_pnl_percentage != null) row.realized_pnl_percentage = h.realized_pnl_percentage;
+    if (h.explorer_url != null) row.explorer_url = h.explorer_url;
+    return row;
+  });
+}
+
+export function normalizeTokenTraders(res: TokenTradersResponse): Row[] {
+  const traders = res.data?.attributes?.traders ?? [];
+  return traders.map((t) => ({
+    address: t.address,
+    name: t.name,
+    label: t.label,
+    type: t.type,
+    realized_pnl_usd: t.realized_pnl_usd,
+    unrealized_pnl_usd: t.unrealized_pnl_usd,
+    token_balance: t.token_balance,
+    average_buy_price_usd: t.average_buy_price_usd,
+    average_sell_price_usd: t.average_sell_price_usd,
+    total_buy_count: t.total_buy_count,
+    total_sell_count: t.total_sell_count,
+    total_buy_token_amount: t.total_buy_token_amount,
+    total_sell_token_amount: t.total_sell_token_amount,
+    total_buy_usd: t.total_buy_usd,
+    total_sell_usd: t.total_sell_usd,
+    explorer_url: t.explorer_url,
+  }));
+}
+
+export function normalizeTokenHoldersChart(res: TokenHoldersChartResponse): Row[] {
+  const holders = res.holders ?? [];
+  return holders.map(([timestamp, count]) => ({ timestamp, count }));
+}
+
+export function normalizeCategories(res: CategoriesListResponse): Row[] {
+  return (res.data ?? []).map((item) => ({
+    id: item.id,
+    name: item.attributes?.name ?? (item as { name?: string }).name,
   }));
 }

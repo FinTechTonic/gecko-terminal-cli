@@ -49,6 +49,8 @@ export interface TokenInfo {
       gt_score?: number | null;
       gt_score_details?: Record<string, unknown>;
       discord_url?: string | null;
+      farcaster_url?: string | null;
+      zora_url?: string | null;
       telegram_handle?: string | null;
       twitter_handle?: string | null;
       categories?: string[] | null;

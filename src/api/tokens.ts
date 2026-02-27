@@ -7,6 +7,13 @@ import type {
   TokenInfoRecentlyUpdated,
 } from "../types/tokens.js";
 import type { Pool } from "../types/pools.js";
+import type {
+  TokenHoldersResponse,
+  GetTokenHoldersOptions,
+  TokenHoldersChartResponse,
+  GetTokenHoldersChartOptions,
+} from "../types/token-holders.js";
+import type { TokenTradersResponse } from "../types/token-traders.js";
 
 export type TokenPoolsSort =
   | "h24_volume_usd_desc"
@@ -64,7 +71,7 @@ export async function getTokensMulti(
   addresses: string[],
   options: GetTokensMultiOptions = {}
 ): Promise<MultiTokenDetail> {
-  const addressesStr = addresses.slice(0, 30).join(",");
+  const addressesStr = addresses.slice(0, 50).join(",");
   const { include, include_composition, include_inactive_source } = options;
   return client.request<MultiTokenDetail>(
     `/networks/${network}/tokens/multi/${addressesStr}`,
@@ -133,6 +140,51 @@ export async function getTokensInfoRecentlyUpdated(
     {
       ...(include && { include }),
       ...(network && { network }),
+    }
+  );
+}
+
+export async function getTokenHolders(
+  client: GeckoClient,
+  network: string,
+  tokenAddress: string,
+  options: GetTokenHoldersOptions = {}
+): Promise<TokenHoldersResponse> {
+  const { holders, include_pnl_details } = options;
+  return client.request<TokenHoldersResponse>(
+    `/networks/${network}/tokens/${tokenAddress}/holders`,
+    {
+      ...(holders != null && { holders: String(holders) }),
+      ...(include_pnl_details != null && {
+        include_pnl_details: String(include_pnl_details),
+      }),
+    }
+  );
+}
+
+export async function getTokenTraders(
+  client: GeckoClient,
+  network: string,
+  tokenAddress: string
+): Promise<TokenTradersResponse> {
+  return client.request<TokenTradersResponse>(
+    `/networks/${network}/tokens/${tokenAddress}/traders`
+  );
+}
+
+export async function getTokenHoldersChart(
+  client: GeckoClient,
+  network: string,
+  tokenAddress: string,
+  options: GetTokenHoldersChartOptions = {}
+): Promise<TokenHoldersChartResponse> {
+  const { days, from, to } = options;
+  return client.request<TokenHoldersChartResponse>(
+    `/networks/${network}/tokens/${tokenAddress}/holders/chart`,
+    {
+      ...(days != null && { days: String(days) }),
+      ...(from != null && { from: String(from) }),
+      ...(to != null && { to: String(to) }),
     }
   );
 }

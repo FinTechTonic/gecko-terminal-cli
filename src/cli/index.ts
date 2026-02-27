@@ -9,8 +9,8 @@ import { getDexes } from "../api/dexes.js";
 import * as poolsApi from "../api/pools.js";
 import * as tokensApi from "../api/tokens.js";
 import { getTokenPrice } from "../api/simple.js";
-import { getPoolOhlcv } from "../api/ohlcv.js";
-import { getPoolTrades } from "../api/trades.js";
+import { getPoolOhlcv, getTokenOhlcv } from "../api/ohlcv.js";
+import { getPoolTrades, getTokenTrades } from "../api/trades.js";
 import * as normalize from "../frames/normalize.js";
 import { toTable, toJson, toCsv } from "../frames/output.js";
 import type { Row } from "../frames/types.js";
@@ -130,7 +130,7 @@ program
 
 program
   .command("pools-multi <network> <addresses...>")
-  .description("Get multiple pools (max 30 addresses)")
+  .description("Get multiple pools (max 50 addresses)")
   .option("--include <list>", "Include: base_token, quote_token, dex")
   .option("--volume-breakdown", "Include volume breakdown")
   .option("--composition", "Include pool composition")
@@ -298,7 +298,7 @@ program
 
 program
   .command("tokens-multi <network> <addresses...>")
-  .description("Get multiple tokens (max 30)")
+  .description("Get multiple tokens (max 50)")
   .option("--include <val>", "Include: top_pools")
   .option("--composition", "Include composition")
   .option("--inactive", "Include inactive pools")
@@ -366,7 +366,7 @@ program
 
 program
   .command("price <network> [addresses...]")
-  .description("Token price(s). Pass addresses or use --from-file (one address per line); batches of 30, rate-limited.")
+  .description("Token price(s). Pass addresses or use --from-file (one address per line); batches of 50, rate-limited.")
   .option("--from-file <path>", "Read token addresses from file (one per line)")
   .option("--market-cap", "Include market cap")
   .option("--mcap-fdv-fallback", "Use FDV if market cap missing")
@@ -388,7 +388,7 @@ program
       process.stderr.write("No addresses. Pass addresses or use --from-file <path>.\n");
       process.exit(1);
     }
-    const CHUNK = 30;
+    const CHUNK = 50;
     const allRows: Row[] = [];
     for (let i = 0; i < addrs.length; i += CHUNK) {
       if (i > 0) await delay(BATCH_DELAY_MS);
@@ -408,8 +408,8 @@ program
 
 program
   .command("ohlcv <network> <poolAddress> <timeframe>")
-  .description("Pool OHLCV; timeframe: day | hour | minute")
-  .option("--aggregate <n>", "Aggregate: day 1; hour 1|4|12; minute 1|5|15", (v) => parseInt(v, 10))
+  .description("Pool OHLCV; timeframe: day | hour | minute | second")
+  .option("--aggregate <n>", "Aggregate: day 1; hour 1|4|12; minute 1|5|15; second 1|15|30", (v) => parseInt(v, 10))
   .option("--before <ts>", "Before timestamp (seconds)", (v) => parseInt(v, 10))
   .option("--limit <n>", "Limit (max 1000)", (v) => parseInt(v, 10))
   .option("--currency <c>", "usd | token", "usd")
@@ -421,7 +421,7 @@ program
       client,
       network,
       poolAddress,
-      timeframe as "day" | "hour" | "minute",
+      timeframe as "day" | "hour" | "minute" | "second",
       {
         aggregate: opts.aggregate,
         before_timestamp: opts.before,
@@ -432,6 +432,32 @@ program
       }
     );
     await print(normalize.normalizeOhlcv(res), res);
+  });
+
+program
+  .command("token-ohlcv <network> <tokenAddress> <timeframe>")
+  .description("Token OHLCV (by token address); timeframe: day | hour | minute | second")
+  .option("--aggregate <n>", "Aggregate: day 1; hour 1|4|12; minute 1|5|15; second 1|15|30", (v) => parseInt(v, 10))
+  .option("--before <ts>", "Before timestamp (seconds)", (v) => parseInt(v, 10))
+  .option("--limit <n>", "Limit (max 1000)", (v) => parseInt(v, 10))
+  .option("--currency <c>", "usd | token", "usd")
+  .option("--empty-intervals", "Include empty intervals")
+  .action(async (network, tokenAddress, timeframe, opts) => {
+    const client = createClient();
+    const res = await getTokenOhlcv(
+      client,
+      network,
+      tokenAddress,
+      timeframe as "day" | "hour" | "minute" | "second",
+      {
+        aggregate: opts.aggregate,
+        before_timestamp: opts.before,
+        limit: opts.limit,
+        currency: opts.currency,
+        include_empty_intervals: opts.emptyIntervals,
+      }
+    );
+    await print(normalize.normalizeTokenOhlcv(res), res);
   });
 
 program
@@ -446,6 +472,138 @@ program
       token: opts.token,
     });
     await print(normalize.normalizeTrades(res), res);
+  });
+
+program
+  .command("token-trades <network> <tokenAddress>")
+  .description("Past 24h trades for token (across pools)")
+  .option("--volume-greater-than <n>", "Min trade volume USD", (v) => parseFloat(v))
+  .action(async (network, tokenAddress, opts) => {
+    const client = createClient();
+    const res = await getTokenTrades(client, network, tokenAddress, {
+      trade_volume_in_usd_greater_than: opts.volumeGreaterThan,
+    });
+    await print(normalize.normalizeTokenTrades(res), res);
+  });
+
+program
+  .command("token-holders <network> <tokenAddress>")
+  .description("Top token holders (max 50, 40 for Solana)")
+  .option("--holders <n>", "Number of holders (default 10)", (v) => parseInt(v, 10))
+  .option("--pnl-details", "Include PnL details per holder")
+  .action(async (network, tokenAddress, opts) => {
+    const client = createClient();
+    const res = await tokensApi.getTokenHolders(client, network, tokenAddress, {
+      holders: opts.holders,
+      include_pnl_details: opts.pnlDetails,
+    });
+    await print(normalize.normalizeTokenHolders(res), res);
+  });
+
+program
+  .command("token-traders <network> <tokenAddress>")
+  .description("Top token traders with PnL metrics")
+  .action(async (network, tokenAddress) => {
+    const client = createClient();
+    const res = await tokensApi.getTokenTraders(client, network, tokenAddress);
+    await print(normalize.normalizeTokenTraders(res), res);
+  });
+
+program
+  .command("token-holders-chart <network> <tokenAddress>")
+  .description("Historical token holders chart")
+  .option("--days <n>", "Number of days", (v) => parseInt(v, 10))
+  .option("--from <ts>", "From timestamp (ms)", (v) => parseInt(v, 10))
+  .option("--to <ts>", "To timestamp (ms)", (v) => parseInt(v, 10))
+  .action(async (network, tokenAddress, opts) => {
+    const client = createClient();
+    const res = await tokensApi.getTokenHoldersChart(client, network, tokenAddress, {
+      days: opts.days,
+      from: opts.from,
+      to: opts.to,
+    });
+    await print(normalize.normalizeTokenHoldersChart(res), res);
+  });
+
+program
+  .command("pools-megafilter")
+  .description("Filter pools across networks (networks, dexes, sort, min/max filters)")
+  .option("--networks <list>", "Comma-separated network IDs (e.g. eth,bsc,base)")
+  .option("--dexes <list>", "Comma-separated DEX IDs")
+  .option("--sort <s>", "Sort (e.g. h24_volume_usd_desc, price_asc, h6_trending)")
+  .option("--min-volume-usd <n>", "Min 24h volume USD", (v) => parseFloat(v))
+  .option("--min-liquidity-usd <n>", "Min liquidity USD", (v) => parseFloat(v))
+  .option("--min-tx-count <n>", "Min tx count", (v) => parseInt(v, 10))
+  .option("--min-fdv-usd <n>", "Min FDV USD", (v) => parseFloat(v))
+  .option("--max-fdv-usd <n>", "Max FDV USD", (v) => parseFloat(v))
+  .option("--gt-community", "Include GT community data")
+  .option("--checks <val>", "e.g. no_honeypot")
+  .option("--include-unknown-honeypot", "Include unknown honeypot tokens when checks=no_honeypot")
+  .option("--price-change-min <n>", "Min price change %", (v) => parseFloat(v))
+  .option("--price-change-max <n>", "Max price change %", (v) => parseFloat(v))
+  .option("--price-change-duration <d>", "5m | 1h | 6h | 24h")
+  .option("--include <list>", "Include: base_token, quote_token, dex")
+  .option("--page <n>", "Page number", (v) => parseInt(v, 10))
+  .action(async (opts) => {
+    const client = createClient();
+    const res = await poolsApi.getMegafilterPools(client, {
+      networks: opts.networks,
+      dexes: opts.dexes,
+      sort: opts.sort,
+      min_volume_usd: opts.minVolumeUsd,
+      min_liquidity_usd: opts.minLiquidityUsd,
+      min_tx_count: opts.minTxCount,
+      min_fdv_usd: opts.minFdvUsd,
+      max_fdv_usd: opts.maxFdvUsd,
+      include_gt_community_data: opts.gtCommunity,
+      checks: opts.checks,
+      include_unknown_honeypot_tokens: opts.includeUnknownHoneypot,
+      price_change_percentage_min: opts.priceChangeMin,
+      price_change_percentage_max: opts.priceChangeMax,
+      price_change_percentage_duration: opts.priceChangeDuration,
+      include: opts.include,
+      page: opts.page,
+    });
+    await print(normalize.normalizePoolsList(res), res);
+  });
+
+program
+  .command("categories")
+  .description("List GeckoTerminal categories")
+  .action(async () => {
+    const client = createClient();
+    const res = await poolsApi.getCategories(client);
+    await print(normalize.normalizeCategories(res), res);
+  });
+
+program
+  .command("pools-by-category <categoryId>")
+  .description("Pools for a category")
+  .option("--include <list>", "Include: base_token, quote_token, dex")
+  .option("--gt-community", "Include GT community data")
+  .option("--page <n>", "Page number", (v) => parseInt(v, 10))
+  .action(async (categoryId, opts) => {
+    const client = createClient();
+    const res = await poolsApi.getPoolsByCategory(client, categoryId, {
+      include: opts.include,
+      include_gt_community_data: opts.gtCommunity,
+      page: opts.page,
+    });
+    await print(normalize.normalizePoolsList(res), res);
+  });
+
+program
+  .command("pools-trending-search")
+  .description("Trending search pools (top 4-10)")
+  .option("--pools <n>", "Number of pools (4-10)", (v) => parseInt(v, 10))
+  .option("--include <val>", "Include: base_token")
+  .action(async (opts) => {
+    const client = createClient();
+    const res = await poolsApi.getTrendingSearchPools(client, {
+      pools: opts.pools,
+      include: opts.include,
+    });
+    await print(normalize.normalizePoolsList(res), res);
   });
 
 program.parse();
